@@ -1344,11 +1344,11 @@ int * NumberOfExplicitSplits) {
     String InferenceInfo;
     String ProcessedTag;
     String AllParentNames;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     String SiblingName;
     String AllSiblingParentNames;
     String SplitSiblingsNames;
-    StringParts SiblingParentNames;
+    StringParts SiblingParentNames = NULL;
     int NumberOfSiblingParents;
     int NumberOfSplitChildren;
     int NextChildFound;
@@ -1364,7 +1364,8 @@ GetInferenceInfoTerm(Target->AnnotatedFormula,InferenceRule,InferenceInfo) != NU
 ExtractTermArguments(InferenceInfo) && strstr(InferenceInfo,"split,") == InferenceInfo && 
 GetUsefulInfoTerm(Target->AnnotatedFormula,"explicit_split_from",1,ProcessedTag) == NULL) {
             GetNodeParentNames(Target->AnnotatedFormula,0,AllParentNames);
-            NumberOfParents = Tokenize(AllParentNames,ParentNames,"\n");
+            FreeStringParts(&ParentNames);
+            NumberOfParents = Tokenize(AllParentNames,&ParentNames,"\n");
 //----Check that there's just one parent
             if (NumberOfParents > 2 ||
 (NumberOfParents == 2 && 
@@ -1396,8 +1397,9 @@ GetUsefulInfoTerm(Sibling->AnnotatedFormula,"psuedo_split_from",1,ProcessedTag) 
 //----Check it's split from the same parent
                             GetName(Sibling->AnnotatedFormula,SiblingName);
                             GetNodeParentNames(Sibling->AnnotatedFormula,0,AllSiblingParentNames);
+                            FreeStringParts(&SiblingParentNames);
                             NumberOfSiblingParents = Tokenize(AllSiblingParentNames,
-SiblingParentNames,"\n");
+&SiblingParentNames,"\n");
                             if (NumberOfSiblingParents == 1 &&
 !strcmp(ParentNames[0],SiblingParentNames[0])) {
                                 AddUsefulInformationToAnnotatedFormula(
@@ -1433,7 +1435,7 @@ void RemoveLeafInferenceInfo(SIGNATURE Signature,LISTNODE Head) {
     LISTNODE Target;
     BTREENODE BTreeRoot;
     char * AllParentNames;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     int NumberOfParents;
     int ParentIndex;
 
@@ -1441,7 +1443,8 @@ void RemoveLeafInferenceInfo(SIGNATURE Signature,LISTNODE Head) {
     Target = Head;
     while (Target != NULL) {
         AllParentNames = GetNodeParentNames(Target->AnnotatedFormula,0,NULL);
-        NumberOfParents = Tokenize(AllParentNames,ParentNames,"\n");
+        FreeStringParts(&ParentNames);
+        NumberOfParents = Tokenize(AllParentNames,&ParentNames,"\n");
         for (ParentIndex=0;ParentIndex<NumberOfParents;ParentIndex++) {
 //----Check if parent is missing
             if (GetNodeFromBTreeByAnnotatedFormulaName(&BTreeRoot,ParentNames[ParentIndex]) == 
@@ -1730,7 +1733,7 @@ int AllParentsExist(OptionsType Options,LISTNODE Head,SIGNATURE Signature) {
     LISTNODE Target;
     int OKSoFar;
     char * AllParentNames;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     int NumberOfParents;
     String FormulaName;
     LISTNODE ParentList;
@@ -1746,7 +1749,8 @@ int AllParentsExist(OptionsType Options,LISTNODE Head,SIGNATURE Signature) {
 //DEBUG printf("It is derived, and has name %s\n",FormulaName);fflush(stdout);
             AllParentNames = GetNodeParentNames(Target->AnnotatedFormula,0,NULL);
 //DEBUG printf("The formula %s has parents %s\n",FormulaName,AllParentNames);fflush(stdout);
-            if ((NumberOfParents = Tokenize(AllParentNames,ParentNames,"\n")) == 0) {
+            FreeStringParts(&ParentNames);
+            if ((NumberOfParents = Tokenize(AllParentNames,&ParentNames,"\n")) == 0) {
                 QPRINTF(Options,1)("WARNING: '%s' is derived from no parents\n",FormulaName);
             }
 //DEBUG printf("The formula %s has %d parents\n",FormulaName,NumberOfParents);fflush(stdout);
@@ -1948,7 +1952,7 @@ int WellFormedConjectureRefutations(OptionsType Options,LISTNODE Head,String Gui
     LISTNODE Target;
     char * AllParentNames;
     int NumberOfParents;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     int ParentNumber;
     ANNOTATEDFORMULA Parent;
     SZSResultType SZSResult;
@@ -1961,7 +1965,8 @@ int WellFormedConjectureRefutations(OptionsType Options,LISTNODE Head,String Gui
     while (Target != NULL) {
 //----Check all parents
         AllParentNames = GetNodeParentNames(Target->AnnotatedFormula,0,NULL);
-        NumberOfParents = Tokenize(AllParentNames,ParentNames,"\n");
+        FreeStringParts(&ParentNames);
+        NumberOfParents = Tokenize(AllParentNames,&ParentNames,"\n");
 //DEBUG printf("CTH check\n"), PrintAnnotatedTSTPNode(stdout,Target->AnnotatedFormula,tptp,0); printf("It has %d parents:\n%s\n",NumberOfParents,AllParentNames); fflush(stdout);
 //----If no parents, then it's OK
         if (NumberOfParents > 0) {
@@ -2084,7 +2089,7 @@ LISTNODE Head,SIGNATURE Signature) {
     char * ParentsAssumptions;
     char * DischargedNames;
     TERM DischargeList;
-    StringParts RemoveNames;
+    StringParts RemoveNames = NULL;
     int NumberOfNamesToRemove;
     int Index;
     String FindThis;
@@ -2122,7 +2127,8 @@ LISTNODE Head,SIGNATURE Signature) {
 //----Remove discharged assumptions 
         DischargedNames = GetDischargedNames(AnnotatedFormula,&DischargeList);
 //DEBUG printf("DischargedNames is %s\n",DischargedNames);
-        NumberOfNamesToRemove = Tokenize(DischargedNames,RemoveNames,",");
+        FreeStringParts(&RemoveNames);
+        NumberOfNamesToRemove = Tokenize(DischargedNames,&RemoveNames,",");
 //DEBUG printf("there are %d discharge names\n",NumberOfNamesToRemove);
         for (Index = 0;Index < NumberOfNamesToRemove;Index++) {
             strcpy(FindThis,",");
@@ -2137,7 +2143,8 @@ LISTNODE Head,SIGNATURE Signature) {
 //DEBUG printf("after removing discharged assumptions %s\n",ParentsAssumptions);
 
 //----Remove formula assumptions
-        NumberOfNamesToRemove = Tokenize(FormulaAssumptions,RemoveNames,",");
+        FreeStringParts(&RemoveNames);
+        NumberOfNamesToRemove = Tokenize(FormulaAssumptions,&RemoveNames,",");
         for (Index = 0;Index < NumberOfNamesToRemove;Index++) {
             strcpy(FindThis,",");
             strcat(FindThis,RemoveNames[Index]);
@@ -2191,7 +2198,7 @@ int THMNodesOnly) {
     String AncestorName;
     char * AllParentNames;
     int NumberOfParents;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     int ParentNumber;
     ANNOTATEDFORMULA Parent;
     String DescendantName;
@@ -2200,7 +2207,8 @@ int THMNodesOnly) {
     GetName(Ancestor,AncestorName);
     GetName(Descendant,DescendantName);
     AllParentNames = GetNodeParentNames(Descendant,0,NULL);
-    NumberOfParents = Tokenize(AllParentNames,ParentNames,"\n");
+    FreeStringParts(&ParentNames);
+    NumberOfParents = Tokenize(AllParentNames,&ParentNames,"\n");
     for (ParentNumber=0;ParentNumber < NumberOfParents;ParentNumber++) {
         if (!strcmp(AncestorName,ParentNames[ParentNumber])) {
             Free((void **)&AllParentNames);
@@ -2292,7 +2300,7 @@ int * NumberOfProofsByContradiction) {
     String FormulaName;
     char * AllParentNames;
     int NumberOfParents;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     ANNOTATEDFORMULA FalseParent;
     ANNOTATEDFORMULA AncestorParent;
     ANNOTATEDFORMULA SwapParent;
@@ -2306,7 +2314,8 @@ int * NumberOfProofsByContradiction) {
         if (!FalseAnnotatedFormula(Target->AnnotatedFormula)) {
             GetName(Target->AnnotatedFormula,FormulaName);
             AllParentNames = GetNodeParentNames(Target->AnnotatedFormula,0,NULL);
-            NumberOfParents = Tokenize(AllParentNames,ParentNames,"\n");
+            FreeStringParts(&ParentNames);
+            NumberOfParents = Tokenize(AllParentNames,&ParentNames,"\n");
             if (NumberOfParents == 2) {
                 FalseParent = GetAnnotatedFormulaFromListByName(Head,ParentNames[0]);
                 AncestorParent = GetAnnotatedFormulaFromListByName(Head,ParentNames[1]);
@@ -2352,7 +2361,7 @@ ROOTLIST RootListHead,int * NumberOfExplicitSplits) {
     String FormulaName;
     int OccurenceNumber;
     String UsefulInfo;
-    StringParts SplitChildrenNames;
+    StringParts SplitChildrenNames = NULL;
     ANNOTATEDFORMULA SplitChild1;
     ANNOTATEDFORMULA SplitChild2;
     int NumberOfSplitChildren;
@@ -2377,7 +2386,8 @@ UsefulInfo) != NULL) {
             GetName(Target->AnnotatedFormula,FormulaName);
             (*NumberOfExplicitSplits)++;
             ExtractTermArguments(UsefulInfo);
-            if ((NumberOfSplitChildren = Tokenize(UsefulInfo,SplitChildrenNames,",")) < 2) {
+            FreeStringParts(&SplitChildrenNames);
+            if ((NumberOfSplitChildren = Tokenize(UsefulInfo,&SplitChildrenNames,",")) < 2) {
                 CodingError("Wrong number of split children");
             }
             
@@ -2774,7 +2784,7 @@ String SplitDefinitionNames) {
 
     String UsefulInfo;
     int NumberOfSiblings;
-    StringParts SiblingNames;
+    StringParts SiblingNames = NULL;
     int SiblingNumber;
     String SiblingInfo;
 
@@ -2784,7 +2794,8 @@ String SplitDefinitionNames) {
         CodingError("Missing psuedo_split_to term");
     }
     ExtractTermArguments(UsefulInfo);
-    NumberOfSiblings = Tokenize(UsefulInfo,SiblingNames,",");
+    FreeStringParts(&SiblingNames);
+    NumberOfSiblings = Tokenize(UsefulInfo,&SiblingNames,",");
 //----For each offspring, if it has an esplit defn, get the name
     for (SiblingNumber = 0;SiblingNumber < NumberOfSiblings;SiblingNumber++) {
         if (GetUsefulInfoTerm(GetAnnotatedFormulaFromListByName(Head,SiblingNames[SiblingNumber]),
@@ -2874,7 +2885,7 @@ int ESplitVerification(OptionsType Options,LISTNODE Head,SIGNATURE Signature,int
     String FormulaName;
     String FileName;
     int NumberOfParents;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     char * ListParentNames;
     LISTNODE ParentAnnotatedFormulae;
     String SplitDefinitionNames;
@@ -2894,7 +2905,8 @@ int ESplitVerification(OptionsType Options,LISTNODE Head,SIGNATURE Signature,int
             Options.CheckParentRelevance = 1;
 //----Get the split children's names
             ExtractTermArguments(UsefulInfo);
-            NumberOfParents = Tokenize(UsefulInfo,ParentNames,",");
+            FreeStringParts(&ParentNames);
+            NumberOfParents = Tokenize(UsefulInfo,&ParentNames,",");
             ListParentNames = MakePrintableList(ParentNames,NumberOfParents,NULL);
 //----Make list of split children
             GetNodesForNames(Head,ParentNames,NumberOfParents,&ParentAnnotatedFormulae,NULL,
@@ -2924,7 +2936,8 @@ ParentAnnotatedFormulae,ListParentNames,"thm",FileName,-1,"")) {
             GetSplitDefinitionNames(Options,Head,SplitParent,SplitDefinitionNames);
             strcat(UsefulInfo,"\n");
             strcat(UsefulInfo,SplitDefinitionNames);
-            NumberOfParents = Tokenize(UsefulInfo,ParentNames,"\n");
+            FreeStringParts(&ParentNames);
+            NumberOfParents = Tokenize(UsefulInfo,&ParentNames,"\n");
             ListParentNames = MakePrintableList(ParentNames,NumberOfParents,NULL);
 //----Make list of split children
             GetNodesForNames(Head,ParentNames,NumberOfParents,&ParentAnnotatedFormulae,NULL,
@@ -2957,7 +2970,7 @@ int * NumberOfSplits) {
     String FormulaName;
     String FileName;
     int NumberOfParents;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     char * ListParentNames;
     LISTNODE ParentAnnotatedFormulae;
     LISTNODE Parent;
@@ -2982,7 +2995,8 @@ UsefulInfo) != NULL) {
             Options.CheckParentRelevance = 1;
 //----Get the split children's names
             ExtractTermArguments(UsefulInfo);
-            NumberOfParents = Tokenize(UsefulInfo,ParentNames,",");
+            FreeStringParts(&ParentNames);
+            NumberOfParents = Tokenize(UsefulInfo,&ParentNames,",");
             ListParentNames = MakePrintableList(ParentNames,NumberOfParents,NULL);
 //----Make list of split children
             GetNodesForNames(Head,ParentNames,NumberOfParents,&ParentAnnotatedFormulae,NULL,
@@ -3027,7 +3041,7 @@ int JoinVerification(OptionsType Options,LISTNODE Head,SIGNATURE Signature,int *
     TERM JoinRecord;
     char * AllParentNames;
     int NumberOfParents;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     LISTNODE ParentAnnotatedFormulae;
     LISTNODE Parent;
     LISTNODE ThisParentList;
@@ -3048,7 +3062,8 @@ int JoinVerification(OptionsType Options,LISTNODE Head,SIGNATURE Signature,int *
 NULL && GetArity(JoinRecord) == 2 && !strcmp(GetSymbol(JoinRecord->Arguments[0]),"join")) {
 //----Get the parents' in various ways
             AllParentNames = GetNodeParentNames(Target->AnnotatedFormula,0,NULL);
-            NumberOfParents = Tokenize(AllParentNames,ParentNames,"\n");
+            FreeStringParts(&ParentNames);
+            NumberOfParents = Tokenize(AllParentNames,&ParentNames,"\n");
             GetNodesForNames(Head,ParentNames,NumberOfParents,&ParentAnnotatedFormulae,NULL,
 Signature);
             Parent = ParentAnnotatedFormulae;
@@ -3094,7 +3109,7 @@ int * NumberOfContradictions) {
     String FormulaName;
     String FileName;
     int NumberOfParents;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     LISTNODE ParentAnnotatedFormulae;
 
     OKSoFar = 1;
@@ -3139,7 +3154,7 @@ int NumberOfDischargedNames) {
     extern int GlobalInterrupted;
     char * AllParentNames;
     char * ListParentNames;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     int NumberOfParents;
     int ParentIndex;
     int ShiftIndex;
@@ -3156,7 +3171,8 @@ int NumberOfDischargedNames) {
 
 //----Preparation for the later non-assumption check, need to extract non-assumption parents
     AllParentNames = GetNodeParentNames(InferredFormula,0,NULL);
-    NumberOfParents = Tokenize(AllParentNames,ParentNames,"\n");
+    FreeStringParts(&ParentNames);
+    NumberOfParents = Tokenize(AllParentNames,&ParentNames,"\n");
 
 //----Find the end of the preceding annotated formulae
     PrecedingAnnotatedFormulaeNext = &PrecedingAnnotatedFormulae;
@@ -3244,7 +3260,7 @@ int * NumberOfDischarges) {
     int OKSoFar;
     char * AllDischargedNames;
     TERM DischargeList;
-    StringParts DischargedNames;
+    StringParts DischargedNames = NULL;
     int NumberOfDischargedNames;
     TERM TopLevelDischargeInfoTerm;
     String FormulaName;
@@ -3267,7 +3283,8 @@ DerivationDefinitions);
 //----Get all the discharged names - if some then discharge has been done
         if ((AllDischargedNames = GetDischargedNames(Target->AnnotatedFormula,&DischargeList)) != 
 NULL) {
-            NumberOfDischargedNames = Tokenize(AllDischargedNames,DischargedNames,",");
+            FreeStringParts(&DischargedNames);
+            NumberOfDischargedNames = Tokenize(AllDischargedNames,&DischargedNames,",");
 
 //----Get SZS status
             if (GetInferenceStatus(Target->AnnotatedFormula,SZSStatus) == NULL) {
@@ -4040,7 +4057,7 @@ SIGNATURE Signature) {
     char * AllParentNames;
     char * ListParentNames;
     LISTNODE ParentAnnotatedFormulae;
-    StringParts ParentNames;
+    StringParts ParentNames = NULL;
     int NumberOfParents;
     String SZSStatus;
     SZSResultType SZSResult;
@@ -4076,7 +4093,8 @@ GetUsefulInfoTerm(Target->AnnotatedFormula,"explicit_split_from",1,VerifiedTag) 
             GetInferenceRule(Target->AnnotatedFormula,InferenceRule);
 //----Get the parents' in various ways
             AllParentNames = GetNodeParentNames(Target->AnnotatedFormula,1,NULL);
-            NumberOfParents = Tokenize(AllParentNames,ParentNames,"\n");
+            FreeStringParts(&ParentNames);
+            NumberOfParents = Tokenize(AllParentNames,&ParentNames,"\n");
             NumberOfParents = UniquifyStringParts(ParentNames);
 //DEBUG printf("All the %d parents of %s are %s\n",NumberOfParents,FormulaName,AllParentNames);
             ListParentNames = MakePrintableList(ParentNames,NumberOfParents,NULL);
